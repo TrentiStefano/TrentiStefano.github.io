@@ -42,7 +42,9 @@
         ]
       }
     </script>
+    <script defer src="assets/js/gsap.min.js"></script>
     <script defer src="assets/js/plot.js"></script>
+    <script defer src="assets/js/fluid.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -73,7 +75,7 @@
         </svg>
       </button>
     </header>
-    <div id="tracker" aria-hidden="true"></div>
+    <canvas id="flow" aria-hidden="true"></canvas>
     <main id="main">
       <div class="hero">
         <div>
@@ -95,9 +97,7 @@
           </div>
         </div>
         <figure>
-          <svg viewBox="-156 -156 312 312" aria-hidden="true">
-            <path id="trace" />
-          </svg>
+          <canvas id="metal" aria-hidden="true"></canvas>
           <img
             src="images/portrait.webp"
             alt="Stefano Trenti"
@@ -108,8 +108,8 @@
           <button
             id="pause"
             hidden
-            aria-label="Pause portrait animation"
-            title="Pause portrait animation"
+            aria-label="Pause animations"
+            title="Pause animations"
           >
             Ⅱ
           </button>
@@ -119,15 +119,20 @@
         <div>
           <h2>About me</h2>
           <p>
-            I studied Robotics and AI at the University of Padua in Italy. My
-            master’s thesis focuses on learning-based model predictive control,
-            exploring how robots can plan their movements more efficiently.
+            I studied Robotics and AI at the University of Padua in Italy. For
+            my <a href="#masters">master’s thesis</a>, I measured how quickly a
+            controller can make decisions as it learns from more data.
           </p>
           <p>
-            I enjoy working on both sides of a machine, from designing the
-            mechanics of a 3D printer to writing the software that controls a
-            robot. My interest in space exploration led me to study laser-driven
-            light sails for my bachelor’s thesis.
+            I like working across hardware and software. I designed the
+            mechanics and electronics of a 3D printer, programmed robots to
+            navigate around obstacles and studied laser propulsion for my
+            bachelor’s thesis.
+          </p>
+          <p>
+            More recently, I’ve been building cross-platform tools for AI
+            agents. One problem I’ve tackled in both projects is how to let an
+            agent keep working after you close the app.
           </p>
           <a href="#gallery">CV and certificates <span>↓</span></a>
         </div>
@@ -135,8 +140,17 @@
           <h3 id="Competences">Skills</h3>
           <dl>
             <dt>Programming</dt>
-            <dd>Python, C, C++, MATLAB, Adept V+, Java, ROS</dd>
-            <dt>Tools</dt>
+            <dd>
+              Python, C, C++, C#, TypeScript, Dart, MATLAB, Java, Adept V+
+            </dd>
+            <dt>Application development</dt>
+            <dd>Flutter, Node.js, SQLite, HTTP, WebSockets, Git</dd>
+            <dt>Robotics and AI</dt>
+            <dd>
+              ROS, model predictive control, Gaussian processes, GPU
+              benchmarking, reinforcement learning, computer vision
+            </dd>
+            <dt>Design tools</dt>
             <dd>
               AutoCAD, Inventor, SolidWorks, Photoshop, 3D printing software,
               Microsoft Office
@@ -162,8 +176,10 @@
             <div>
               <h3>PiFrame</h3>
               <p>
-                A desktop workspace for the Pi coding agent. Edit files, run
-                commands and review Git changes alongside the conversation.
+                I built a Flutter workspace for the Pi coding agent with a
+                TypeScript service that runs in the background. You can edit
+                files, run commands and review Git changes alongside the
+                conversation.
               </p>
               <a href="https://trentistefano.github.io/PiFrame/"
                 >Visit PiFrame website <span>↗</span></a
@@ -186,9 +202,9 @@
             <div>
               <h3>Alfred</h3>
               <p>
-                A self-hosted assistant for desktop and iPhone. Check your
-                calendar, get morning briefings and approve actions from your
-                phone.
+                I built a self-hosted assistant for desktop and iPhone. A
+                Node.js service stores conversations in SQLite and sends updates
+                over WebSockets, so I can approve actions from my phone.
               </p>
               <a href="https://trentistefano.github.io/Alfred/"
                 >Visit Alfred website <span>↗</span></a
@@ -286,6 +302,35 @@
             <a
               href="https://github.com/Mattolo4/Obstacles-Detection-for-Robot-Tiago"
               >Navigation code ↗</a
+            >
+          </article>
+          <article id="masters" data-category="Research">
+            <div class="media">
+              <img
+                loading="lazy"
+                width="900"
+                height="500"
+                src="images/process.svg"
+                alt="Illustration of possible curves through observed data points"
+              />
+            </div>
+            <small>Master’s thesis · University of Padua · 2024/25</small>
+            <h3>
+              Learning-based nonlinear model predictive control with Gaussian
+              processes
+            </h3>
+            <p>
+              I benchmarked L4ACADOS and LbMATMPC on the same control problem.
+              GPU acceleration paid off once the training set was large enough
+              to outweigh the initial overhead. I also tested sparse Gaussian
+              processes to see how much computation I could save with fewer
+              training points.
+            </p>
+            <a href="https://thesis.unipd.it/handle/20.500.12608/83831"
+              >University record <span>↗</span></a
+            ><a
+              href="https://thesis.unipd.it/retrieve/d56275a5-a264-41ad-ac7a-8707e99c8dec/Trenti_Stefano.pdf"
+              >Thesis PDF <span>↗</span></a
             >
           </article>
           <article data-category="Research">

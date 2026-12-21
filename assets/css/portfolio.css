@@ -11,7 +11,7 @@
     sans-serif;
   background: var(--bg);
   color: var(--ink);
-  scroll-behavior: smooth;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 :root[data-theme="dark"] {
   --bg: #10151d;
@@ -58,24 +58,29 @@ button {
   text-decoration: none;
   cursor: pointer;
   transition:
-    translate 0.22s ease-out,
+    transform 150ms var(--out),
+    translate 180ms var(--out),
     background 0.22s,
     color 0.22s;
 }
-a:hover,
-button:hover {
-  translate: 0 -3px;
-  color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  a:hover,
+  button:hover {
+    translate: 0 -3px;
+    color: var(--accent);
+  }
 }
 a:active,
 button:active {
-  translate: 0 1px;
+  transform: scale(0.97);
 }
 a span {
   transition: translate 0.22s;
 }
-a:hover span {
-  translate: 2px -2px;
+@media (hover: hover) and (pointer: fine) {
+  a:hover span {
+    translate: 2px -2px;
+  }
 }
 :focus-visible {
   outline: 3px solid var(--accent);
@@ -189,47 +194,25 @@ figure {
   display: grid;
   place-items: center;
 }
+
 figure img,
-figure svg {
+#metal {
   position: absolute;
-  width: 100%;
   height: auto;
+  border-radius: 50%;
 }
 figure img {
-  width: 69%;
-  border-radius: 50%;
+  width: 67%;
 }
-figure svg {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 0.64;
-  animation: rotate 85s linear infinite;
+#metal {
+  width: 100%;
+  aspect-ratio: 1;
 }
-@keyframes rotate {
-  to {
-    rotate: 360deg;
-  }
-}
-#tracker {
+#flow {
   position: fixed;
-  left: 0;
-  top: 0;
+  inset: 0;
   pointer-events: none;
-  z-index: 10;
-  opacity: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1.5px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
-  transition:
-    transform 0.17s ease-out,
-    opacity 0.2s;
-
-  translate: -50% -50%;
-}
-#tracker.over {
-  border-style: dashed;
+  z-index: 2;
 }
 section,
 footer {
@@ -317,7 +300,7 @@ footer a {
   height: 100%;
   display: block;
   object-fit: cover;
-  transition: scale 0.55s ease-out;
+  transition: scale 250ms var(--out);
 }
 .work0 img,
 .work1 img,
@@ -329,7 +312,7 @@ footer a {
 .work6 img {
   background: #292929;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   article:hover .media img {
     scale: 1.045;
   }
@@ -486,9 +469,6 @@ footer p {
     translate: none !important;
     scale: none !important;
   }
-  #tracker {
-    display: none;
-  }
 }
 
 #pause {
@@ -501,17 +481,85 @@ footer p {
   background: var(--bg);
   font-size: 14px;
 }
-figure {
-  transition: transform 0.65s ease-out;
+
+#About p a {
+  display: inline-flex;
+  min-height: 24px;
+  font: inherit;
+  margin: 0;
+  text-underline-offset: 3px;
 }
-figure.paused svg {
-  animation-play-state: paused;
+#masters {
+  scroll-margin: 32px;
+}
+#pause {
+  z-index: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  figure {
-    transform: none !important;
-  }
-  #pause {
+  #pause,
+  #flow {
     display: none;
+  }
+  *:active {
+    transform: none;
+  }
+}
+html.keyboard * {
+  transition: none !important;
+}
+@media print {
+  #pause,
+  #flow,
+  .filters {
+    display: none;
+  }
+  .media {
+    clip-path: none !important;
+  }
+}
+
+@media (min-width: 981px) {
+  #piframe {
+    flex-direction: row-reverse;
+  }
+}
+@media (min-width: 741px) and (max-width: 980px) {
+  #piframe img {
+    display: block;
+    margin-left: auto;
+  }
+}
+@media (min-width: 741px) {
+  .grid article:last-child:nth-child(odd of :not([hidden])) {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: 47% auto 1fr;
+    gap: 0 6%;
+    align-content: start;
+  }
+  .grid article:last-child:nth-child(odd of :not([hidden])) .media {
+    grid-row: 1/6;
+    margin-bottom: 0;
+  }
+  .grid article:last-child:nth-child(odd of :not([hidden])) :is(h3, small, p) {
+    grid-column: 2/4;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.keyboard):not(.paused)
+      :is(#About > div, .grid h3, footer h2, .docs a) {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+    @keyframes rise {
+      from {
+        transform: translateY(20px);
+      }
+      to {
+        transform: none;
+      }
+    }
   }
 }
