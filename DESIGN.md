@@ -1,29 +1,21 @@
-# Stefano Trenti / portfolio update
+# Stefano Trenti / portfolio
 
-English, for engineers and hiring teams. Lead with PiFrame and Alfred and keep the original ten projects, documents, contact paths and fragment URLs. Use the existing static GitHub Pages format. The two maintained product sites serve as deep dives. Do not infer graduation or current enrolment.
+## Brief
+Introduce Stefano to recruiters and engineering teams. Make it easy to see his skills, CV, education, work samples and contact details. Keep PiFrame and Alfred together in a short update with links to their maintained sites. The ten other projects remain visible by default. Keep the site usable offline in a static GitHub Pages checkout.
 
-## Concepts
-Scores in order are originality, fit, feasibility and portability (lower travels less).
-- Joint trace (4/5/5/2). The two links from Stefano’s pendulum project draw a changing curve beside his discipline. Curiosity, with a frame of ink loops around the moving joint.
-- Padua notebook (3/4/4/4). Fold out the university reports like pages, a reflective desk scene anchored in the Padua thesis.
-- Persistent sessions (4/4/3/3). Swap between the two running agents in a shared window, with a satisfying return to a previous task. Both apps keep running after close.
-
-## Concept card
-Idea: connect the robotics work to today's software with one interactive drawing.
-Metaphor: a two-link mechanism on a plotter.
-Signature: change the two rotations and trace the resulting path (SVG stroke reveal). Illustrative kinematics, not a physics simulation.
-Emotion: precise, playful.
-Motion verb: trace. Short underline and arrow movements in 180ms ease-out, new plots in 700ms. Keep the plot still between inputs so the geometry is readable. Respect reduced motion.
-Screenshot: cobalt plot opposite Robotics & AI, with both app windows underneath.
+## Concept
+The two-link arm from Stefano’s pendulum project traces an orbit around his portrait. The illustration uses two rotating vectors, not a physical simulation. The motion echoes the way the cursor ring follows a visitor throughout the page. Keyboard users have explicit links and native controls. The portrait tilts toward the cursor, pauses on request and stays still with reduced motion. Touch users can explore the work by field.
 
 ## System
-Paper #f8f9fb, ink #101820, secondary #465462, rule #cdd4db, plot #194ee5.
-System Arial for fluid headings (7.5vw, -.075em, 1 leading) and prose (17/1.5), Consolas for plot annotations. Twelve columns, 24px gutters, left edges align. 12px corners on frames. Circles for joints and portrait.
-Genericness check: replace stock chip imagery with a manipulable two-link plot. Use the actual product tour frames.
+Light paper #f8f9fb, ink #111923, accent #204de0. Night paper #10151d, ink #f4f7ff, accent #8daaff. Start with the device preference and remember an explicit choice locally. Arial for the name and body, Consolas for technical labels. Two columns over 1180px maximum, with a single column on phones. Allow 60 to 114px between section edges and content.
 
-    portrait + name                navigation
-    discipline / intro         linkage + control
-    PiFrame window             Alfred window
-    earlier work       expandable project rows
-    about / skills             certificates
-    email                          profiles
+    ST.                         navigation / theme
+    name / role / CV            portrait and orbit
+    biography                   skills and languages
+    PiFrame                     Alfred
+    selected work / filters
+    two-column illustrated gallery
+    qualifications              PDF links
+    email / profiles            back to top
+
+Use the original portrait and project assets, with preview frames from the two product sites. Keep the native pointer. No third-party services or build tools are required for viewing.

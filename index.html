@@ -6,13 +6,13 @@
     <title>Stefano Trenti | Robotics, AI and software projects</title>
     <meta
       name="description"
-      content="Computer engineer Stefano Trenti’s work on PiFrame, Alfred, autonomous robots, computer vision and learning-based control at the University of Padua."
+      content="Meet Stefano Trenti, a computer engineer working in robotics, machine learning and software. Browse projects, research, technical skills and CV."
     />
     <link rel="canonical" href="https://trentistefano.github.io/" />
     <meta property="og:title" content="Stefano Trenti | Robotics &amp; AI" />
     <meta
       property="og:description"
-      content="Explore PiFrame, Alfred and my work in robotics and computer vision."
+      content="From a robotic drummer to autonomous navigation, explore my work in computer engineering."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://trentistefano.github.io/" />
@@ -22,6 +22,13 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="mark.svg" />
+    <script>
+      try {
+        const choice = localStorage.getItem("theme");
+        if (choice === "dark" || choice === "light")
+          document.documentElement.dataset.theme = choice;
+      } catch {}
+    </script>
     <link rel="stylesheet" href="assets/css/portfolio.css" />
     <script type="application/ld+json">
       {
@@ -39,360 +46,92 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+
     <header>
-      <a class="name" href="#main"
-        ><img src="images/stefano.webp" width="46" height="46" alt="" />Stefano
-        Trenti</a
+      <a class="brand" href="#main" aria-label="ST. Stefano Trenti home"
+        >ST<em>.</em></a
       >
       <nav>
-        <a href="#Projects">Projects</a><a href="#About">About</a
-        ><a class="contact" href="#Contacts">Contact <span>↘</span></a>
+        <a href="#About">About</a><a href="#Projects">Projects</a
+        ><a href="#latest">Latest</a><a href="#Contacts">Contact</a>
       </nav>
+      <button
+        id="theme"
+        hidden
+        aria-label="Dark mode"
+        aria-pressed="false"
+        title="Toggle light and dark mode"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+          <g class="sun">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+            />
+          </g>
+        </svg>
+      </button>
     </header>
+    <div id="tracker" aria-hidden="true"></div>
     <main id="main">
       <div class="hero">
         <div>
-          <h1>Robotics <em>&amp;</em> AI</h1>
+          <small>Computer engineer</small>
+          <h1>Stefano<br />Trenti<em>.</em></h1>
           <p>
-            I’m Stefano, a computer engineer. I built
-            <a href="#piframe">PiFrame</a> for coding with Pi and
-            <a href="#alfred">Alfred</a> for everyday tasks.
+            I work on robotics and AI. I like building things that move, from a
+            drummer driven by an Arduino to a robot that finds its way around a
+            room.
           </p>
-          <a class="jump" href="#Projects">Explore projects <span>↓</span></a>
+          <div class="actions">
+            <a
+              class="primary"
+              href="images/PDFs/CV.pdf"
+              target="_blank"
+              rel="noopener"
+              >View CV <span>↗</span></a
+            ><a href="#Projects">Explore my work <span>↓</span></a>
+          </div>
         </div>
         <figure>
-          <svg
-            viewBox="-200 -150 400 300"
-            role="img"
-            aria-label="Path traced by the tip of a two-link arm"
-          >
-            <path
-              id="trace"
-              d="M148 0a148 148 0 1 1-296 0a148 148 0 1 1 296 0"
-              pathLength="1"
-            />
-            <polyline points="0,0 93,0 148,0" />
-            <circle r="5" />
-            <circle cx="93" r="5" />
-            <circle cx="148" r="5" />
+          <svg viewBox="-156 -156 312 312" aria-hidden="true">
+            <path id="trace" />
           </svg>
-          <button hidden type="button">
-            <span aria-hidden="true">⟳</span> Change path
+          <img
+            src="images/portrait.webp"
+            alt="Stefano Trenti"
+            width="800"
+            height="800"
+            fetchpriority="high"
+          />
+          <button
+            id="pause"
+            hidden
+            aria-label="Pause portrait animation"
+            title="Pause portrait animation"
+          >
+            Ⅱ
           </button>
         </figure>
       </div>
-      <section id="Projects">
-        <div class="bar">
-          <h2>Latest projects</h2>
-          <a href="#archive">Earlier work <span>↓</span></a>
-        </div>
-        <div class="pair">
-          <article id="piframe">
-            <a class="product" href="https://trentistefano.github.io/PiFrame/">
-              <div class="preview">
-                <img
-                  width="1248"
-                  height="700"
-                  src="images/piframe.webp"
-                  alt="Repository files, a Pi conversation and Git changes side by side"
-                />
-              </div>
-              <h3>PiFrame <span>↗</span></h3></a
-            >
-            <p>
-              A desktop workspace for the Pi coding agent. Edit files, run
-              commands and review Git diffs alongside the conversation.
-            </p>
-            <a href="https://github.com/TrentiStefano/PiFrame"
-              >PiFrame on GitHub <span>↗</span></a
-            >
-          </article>
-          <article id="alfred">
-            <a class="product" href="https://trentistefano.github.io/Alfred/">
-              <div class="preview">
-                <img
-                  width="1250"
-                  height="862"
-                  src="images/alfred.webp"
-                  alt="Alfred checks a calendar and asks for approval to save a note"
-                />
-              </div>
-              <h3>Alfred <span>↗</span></h3></a
-            >
-            <p>
-              A personal assistant you host yourself. Get a morning briefing on
-              your iPhone, check your calendar and decide which actions need
-              your approval.
-            </p>
-            <a href="https://github.com/TrentiStefano/Alfred"
-              >Alfred on GitHub <span>↗</span></a
-            >
-          </article>
-        </div>
-      </section>
-      <section class="split" id="archive">
-        <h2>Earlier work</h2>
+      <section id="About">
         <div>
-          <details>
-            <summary>Double pendulum swing-up</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="640"
-                loading="lazy"
-                src="images/work-0.webp"
-                alt="Double pendulum swing-up"
-              />
-              <div>
-                <p>
-                  A Soft Actor-Critic agent learns to swing an underactuated
-                  double pendulum upright.
-                </p>
-                <a href="https://github.com/TrentiStefano/double_pendubulm_SAC"
-                  >Code ↗</a
-                >
-                <a
-                  href="https://github.com/TrentiStefano/double_pendubulm_SAC/blob/main/RL2023_24_project_report_Stefano_Trenti.pdf"
-                  >PDF report ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>Synthetic training images</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="457"
-                loading="lazy"
-                src="images/work-1.webp"
-                alt="Synthetic training images"
-              />
-              <div>
-                <p>
-                  We tested whether adding images generated by GANs, VAEs and
-                  diffusion models could improve a convolutional classifier.
-                </p>
-                <a
-                  href="https://github.com/TrentiStefano/Optimizing-Image-Classification-with-Generative-Model-Driven-Data-Augmentation"
-                  >Code ↗</a
-                >
-                <a
-                  href="https://github.com/TrentiStefano/Optimizing-Image-Classification-with-Generative-Model-Driven-Data-Augmentation/blob/main/AML_project_2_report_Leal_Trenti.pdf"
-                  >PDF report ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>Traffic sign recognition</summary>
-            <div class="study">
-              <img
-                width="643"
-                height="350"
-                loading="lazy"
-                src="images/work-2.webp"
-                alt="Traffic sign recognition"
-              />
-              <div>
-                <p>
-                  We trained and tuned convolutional networks and multilayer
-                  perceptrons to classify road signs.
-                </p>
-                <a
-                  href="https://github.com/TrentiStefano/Streetsigns-image-recognition"
-                  >Code ↗</a
-                >
-                <a
-                  href="https://github.com/TrentiStefano/Streetsigns-image-recognition/blob/main/AML_2324_NicoliLeal_StefanoTrenti_Project_1.pdf"
-                  >PDF report ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>Robotic drummer</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="680"
-                loading="lazy"
-                src="images/work-3.webp"
-                alt="Robotic drummer"
-              />
-              <div>
-                <p>
-                  I built an Arduino drummer that mimics a human player. You can
-                  adjust the tempo, volume and type of beat.
-                </p>
-                <a
-                  href="https://github.com/TrentiStefano/Robotic-drummer-arduino"
-                  >Code ↗</a
-                >
-                <a
-                  href="https://github.com/TrentiStefano/Robotic-drummer-arduino/blob/main/Mechatronics%20project%20report.pdf"
-                  >PDF report ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>Smart bus stop</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="389"
-                loading="lazy"
-                src="images/work-4.webp"
-                alt="Smart bus stop"
-              />
-              <div>
-                <p>
-                  We used Zolertia hardware and Contiki OS to build and monitor
-                  a connected bus stop.
-                </p>
-                <a
-                  href="https://github.com/TrentiStefano/IOT-based-smart-bus-stop-system"
-                  >Code ↗</a
-                >
-                <a
-                  href="https://github.com/TrentiStefano/IOT-based-smart-bus-stop-system/blob/main/IoT_project_final___Stefano_Trenti.pdf"
-                  >PDF report ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>Food waste estimation</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="510"
-                loading="lazy"
-                src="images/work-5.webp"
-                alt="Food waste estimation"
-              />
-              <div>
-                <p>
-                  We compared photos of a tray before and after a meal to
-                  estimate how much of each food was left.
-                </p>
-                <a href="https://github.com/Mattolo4/Food-recognition"
-                  >Code ↗</a
-                >
-                <a
-                  href="https://github.com/Mattolo4/Food-recognition/blob/main/COMPUTER_VISION_PROJECT.pdf"
-                  >PDF report ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>Fetch and delivery with TIAGo</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="290"
-                loading="lazy"
-                src="images/work-6.webp"
-                alt="Fetch and delivery with TIAGo"
-              />
-              <div>
-                <p>
-                  We programmed TIAGo to navigate around obstacles, pick up an
-                  object and deliver it.
-                </p>
-                <a
-                  href="https://github.com/Mattolo4/Fetch-Delivery-routine-for-Tiago"
-                  >Manipulation code ↗</a
-                >
-                <a
-                  href="https://github.com/Mattolo4/Obstacles-Detection-for-Robot-Tiago"
-                  >Navigation code ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>Urban garden planning</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="530"
-                loading="lazy"
-                src="images/work-7.webp"
-                alt="Urban garden planning"
-              />
-              <div>
-                <p>
-                  Our planner selects plots for community gardens while
-                  minimizing the total land required.
-                </p>
-                <a href="https://github.com/Mattolo4/Urban-gardens/tree/main"
-                  >Code ↗</a
-                >
-                <a
-                  href="https://github.com/Mattolo4/Urban-gardens/blob/main/AI_Planning_Tool_for_Community_Shared_Urban_Gardens.pdf"
-                  >PDF report ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>Laser-driven light sails</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="425"
-                loading="lazy"
-                src="images/work-8.webp"
-                alt="Laser-driven light sails"
-              />
-              <div>
-                <p>
-                  For my bachelor’s thesis, I compared classical and
-                  relativistic models of laser propulsion for a journey to Alpha
-                  Centauri.
-                </p>
-                <a href="https://thesis.unipd.it/handle/20.500.12608/31665"
-                  >Webpage ↗</a
-                >
-                <a
-                  href="https://thesis.unipd.it/retrieve/5dc61def-594b-49e4-ba83-22c30831fa62/Trenti_Stefano.pdf"
-                  >PDF ↗</a
-                >
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>TreD 3D printer</summary>
-            <div class="study">
-              <img
-                width="680"
-                height="491"
-                loading="lazy"
-                src="images/work-9.webp"
-                alt="TreD 3D printer"
-              />
-              <div>
-                <p>
-                  For my final school project, I designed the mechanics and
-                  electronics of a low-cost, large-format printer using Arduino
-                  and open-source software.
-                </p>
-              </div>
-            </div>
-          </details>
-        </div>
-      </section>
-      <section class="split" id="About">
-        <h2>About me</h2>
-        <div>
+          <h2>About me</h2>
           <p>
-            I studied Robotics and AI at the University of Padua. My master’s
-            thesis topic is efficient learning-based model predictive control.
-            I’m also interested in space exploration and 3D printing.
+            I studied Robotics and AI at the University of Padua in Italy. My
+            master’s thesis focuses on learning-based model predictive control,
+            exploring how robots can plan their movements more efficiently.
           </p>
+          <p>
+            I enjoy working on both sides of a machine, from designing the
+            mechanics of a 3D printer to writing the software that controls a
+            robot. My interest in space exploration led me to study laser-driven
+            light sails for my bachelor’s thesis.
+          </p>
+          <a href="#gallery">CV and certificates <span>↓</span></a>
+        </div>
+        <div>
           <h3 id="Competences">Skills</h3>
           <dl>
             <dt>Programming</dt>
@@ -407,20 +146,330 @@
             <dt>Languages</dt>
             <dd>Italian (native), English (C1), Portuguese (B2)</dd>
           </dl>
-          <h3 id="gallery">CV and certificates</h3>
-          <div class="docs">
-            <a href="images/PDFs/CV.pdf">Curriculum vitae ↗</a>
-            <a href="images/PDFs/CambridgeEnglishCertificate.pdf"
-              >Cambridge C1 Advanced ↗</a
+        </div>
+      </section>
+      <section id="latest">
+        <h2>Check out my latest projects<em>.</em></h2>
+        <div class="recent">
+          <article id="piframe">
+            <img
+              loading="lazy"
+              width="1248"
+              height="700"
+              src="images/piframe.webp"
+              alt="PiFrame interface"
+            />
+            <div>
+              <h3>PiFrame</h3>
+              <p>
+                A desktop workspace for the Pi coding agent. Edit files, run
+                commands and review Git changes alongside the conversation.
+              </p>
+              <a href="https://trentistefano.github.io/PiFrame/"
+                >Visit PiFrame website <span>↗</span></a
+              >
+              <a
+                href="https://github.com/TrentiStefano/PiFrame"
+                aria-label="GitHub for PiFrame"
+                >GitHub <span>↗</span></a
+              >
+            </div>
+          </article>
+          <article id="alfred">
+            <img
+              loading="lazy"
+              width="1250"
+              height="862"
+              src="images/alfred.webp"
+              alt="Alfred interface"
+            />
+            <div>
+              <h3>Alfred</h3>
+              <p>
+                A self-hosted assistant for desktop and iPhone. Check your
+                calendar, get morning briefings and approve actions from your
+                phone.
+              </p>
+              <a href="https://trentistefano.github.io/Alfred/"
+                >Visit Alfred website <span>↗</span></a
+              >
+              <a
+                href="https://github.com/TrentiStefano/Alfred"
+                aria-label="GitHub for Alfred"
+                >GitHub <span>↗</span></a
+              >
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="Projects">
+        <h2 id="archive">Selected work</h2>
+        <div
+          class="filters"
+          hidden
+          role="group"
+          aria-label="Filter selected work"
+        >
+          <button aria-pressed="true">All</button
+          ><button aria-pressed="false">Robotics</button
+          ><button aria-pressed="false">AI</button
+          ><button aria-pressed="false">Hardware</button
+          ><button aria-pressed="false">Research</button>
+        </div>
+        <div class="grid">
+          <article data-category="Robotics">
+            <div class="media work3">
+              <img
+                width="680"
+                height="680"
+                loading="lazy"
+                src="images/work-3.webp"
+                alt="Robotic drummer"
+              />
+            </div>
+            <small>Mechatronics</small>
+            <h3>Robotic drummer</h3>
+            <p>
+              I built an Arduino drummer that mimics a human player. You can
+              adjust the tempo, volume and type of beat.
+            </p>
+            <a href="https://github.com/TrentiStefano/Robotic-drummer-arduino"
+              >Code ↗</a
             >
-            <a href="images/PDFs/Diploma-ITIS.pdf">Diploma Superiore ↗</a>
-            <a href="images/PDFs/Laurea%20triennale.pdf">Laurea Triennale ↗</a>
-          </div>
+            <a
+              href="https://github.com/TrentiStefano/Robotic-drummer-arduino/blob/main/Mechatronics%20project%20report.pdf"
+              >PDF report ↗</a
+            >
+          </article>
+          <article data-category="AI">
+            <div class="media work5">
+              <img
+                width="680"
+                height="510"
+                loading="lazy"
+                src="images/work-5.webp"
+                alt="Food waste estimation"
+              />
+            </div>
+            <small>Computer vision</small>
+            <h3>Food waste estimation</h3>
+            <p>
+              We compared photos of a tray before and after a meal to estimate
+              how much of each food was left.
+            </p>
+            <a href="https://github.com/Mattolo4/Food-recognition">Code ↗</a>
+            <a
+              href="https://github.com/Mattolo4/Food-recognition/blob/main/COMPUTER_VISION_PROJECT.pdf"
+              >PDF report ↗</a
+            >
+          </article>
+          <article data-category="Robotics">
+            <div class="media work6">
+              <img
+                width="680"
+                height="290"
+                loading="lazy"
+                src="images/work-6.webp"
+                alt="Fetch and delivery with TIAGo"
+              />
+            </div>
+            <small>Robot navigation</small>
+            <h3>Fetch and delivery with TIAGo</h3>
+            <p>
+              We programmed TIAGo to navigate around obstacles, pick up an
+              object and deliver it.
+            </p>
+            <a
+              href="https://github.com/Mattolo4/Fetch-Delivery-routine-for-Tiago"
+              >Manipulation code ↗</a
+            >
+            <a
+              href="https://github.com/Mattolo4/Obstacles-Detection-for-Robot-Tiago"
+              >Navigation code ↗</a
+            >
+          </article>
+          <article data-category="Research">
+            <div class="media work8">
+              <img
+                width="680"
+                height="425"
+                loading="lazy"
+                src="images/work-8.webp"
+                alt="Laser-driven light sails"
+              />
+            </div>
+            <small>Space propulsion</small>
+            <h3>Laser-driven light sails</h3>
+            <p>
+              For my bachelor’s thesis, I compared classical and relativistic
+              models of laser propulsion for a journey to Alpha Centauri.
+            </p>
+            <a href="https://thesis.unipd.it/handle/20.500.12608/31665"
+              >Webpage ↗</a
+            >
+            <a
+              href="https://thesis.unipd.it/retrieve/5dc61def-594b-49e4-ba83-22c30831fa62/Trenti_Stefano.pdf"
+              >PDF ↗</a
+            >
+          </article>
+          <article data-category="AI">
+            <div class="media work1">
+              <img
+                width="680"
+                height="457"
+                loading="lazy"
+                src="images/work-1.webp"
+                alt="Synthetic training images"
+              />
+            </div>
+            <small>Generative AI</small>
+            <h3>Synthetic training images</h3>
+            <p>
+              We tested whether adding images generated by GANs, VAEs and
+              diffusion models could improve a convolutional classifier.
+            </p>
+            <a
+              href="https://github.com/TrentiStefano/Optimizing-Image-Classification-with-Generative-Model-Driven-Data-Augmentation"
+              >Code ↗</a
+            >
+            <a
+              href="https://github.com/TrentiStefano/Optimizing-Image-Classification-with-Generative-Model-Driven-Data-Augmentation/blob/main/AML_project_2_report_Leal_Trenti.pdf"
+              >PDF report ↗</a
+            >
+          </article>
+          <article data-category="Hardware">
+            <div class="media work9">
+              <img
+                width="680"
+                height="491"
+                loading="lazy"
+                src="images/work-9.webp"
+                alt="TreD 3D printer"
+              />
+            </div>
+            <small>Additive manufacturing</small>
+            <h3>TreD 3D printer</h3>
+            <p>
+              For my final school project, I designed the mechanics and
+              electronics of a low-cost, large-format printer using Arduino and
+              open-source software.
+            </p>
+          </article>
+          <article data-category="Robotics">
+            <div class="media work0">
+              <img
+                width="680"
+                height="640"
+                loading="lazy"
+                src="images/work-0.webp"
+                alt="Double pendulum swing-up"
+              />
+            </div>
+            <small>Reinforcement learning</small>
+            <h3>Double pendulum swing-up</h3>
+            <p>
+              A Soft Actor-Critic agent learns to swing an underactuated double
+              pendulum upright.
+            </p>
+            <a href="https://github.com/TrentiStefano/double_pendubulm_SAC"
+              >Code ↗</a
+            >
+            <a
+              href="https://github.com/TrentiStefano/double_pendubulm_SAC/blob/main/RL2023_24_project_report_Stefano_Trenti.pdf"
+              >PDF report ↗</a
+            >
+          </article>
+          <article data-category="Hardware">
+            <div class="media work4">
+              <img
+                width="680"
+                height="389"
+                loading="lazy"
+                src="images/work-4.webp"
+                alt="Smart bus stop"
+              />
+            </div>
+            <small>Internet of Things</small>
+            <h3>Smart bus stop</h3>
+            <p>
+              We used Zolertia hardware and Contiki OS to build and monitor a
+              connected bus stop.
+            </p>
+            <a
+              href="https://github.com/TrentiStefano/IOT-based-smart-bus-stop-system"
+              >Code ↗</a
+            >
+            <a
+              href="https://github.com/TrentiStefano/IOT-based-smart-bus-stop-system/blob/main/IoT_project_final___Stefano_Trenti.pdf"
+              >PDF report ↗</a
+            >
+          </article>
+          <article data-category="AI">
+            <div class="media work2">
+              <img
+                width="643"
+                height="350"
+                loading="lazy"
+                src="images/work-2.webp"
+                alt="Traffic sign recognition"
+              />
+            </div>
+            <small>Image classification</small>
+            <h3>Traffic sign recognition</h3>
+            <p>
+              We trained and tuned convolutional networks and multilayer
+              perceptrons to classify road signs.
+            </p>
+            <a
+              href="https://github.com/TrentiStefano/Streetsigns-image-recognition"
+              >Code ↗</a
+            >
+            <a
+              href="https://github.com/TrentiStefano/Streetsigns-image-recognition/blob/main/AML_2324_NicoliLeal_StefanoTrenti_Project_1.pdf"
+              >PDF report ↗</a
+            >
+          </article>
+          <article data-category="AI">
+            <div class="media work7">
+              <img
+                width="680"
+                height="530"
+                loading="lazy"
+                src="images/work-7.webp"
+                alt="Urban garden planning"
+              />
+            </div>
+            <small>AI planning</small>
+            <h3>Urban garden planning</h3>
+            <p>
+              Our planner selects plots for community gardens while minimizing
+              the total land required.
+            </p>
+            <a href="https://github.com/Mattolo4/Urban-gardens/tree/main"
+              >Code ↗</a
+            >
+            <a
+              href="https://github.com/Mattolo4/Urban-gardens/blob/main/AI_Planning_Tool_for_Community_Shared_Urban_Gardens.pdf"
+              >PDF report ↗</a
+            >
+          </article>
+        </div>
+      </section>
+      <section id="gallery">
+        <h2>CV and certificates</h2>
+        <div class="docs">
+          <a href="images/PDFs/CV.pdf">Curriculum vitae ↗</a>
+          <a href="images/PDFs/CambridgeEnglishCertificate.pdf"
+            >Cambridge C1 Advanced ↗</a
+          >
+          <a href="images/PDFs/Diploma-ITIS.pdf">Diploma Superiore ↗</a>
+          <a href="images/PDFs/Laurea%20triennale.pdf">Laurea Triennale ↗</a>
         </div>
       </section>
     </main>
     <footer id="Contacts">
-      <h2>Contact</h2>
+      <h2>Get in touch<em>.</em></h2>
+      <p>Have a role in mind or a question about my work?</p>
       <a href="mailto:stefanotrenti.st@gmail.com"
         >stefanotrenti.st@gmail.com <span>↗</span></a
       >
@@ -428,6 +477,8 @@
       <a href="https://www.linkedin.com/in/stefano-trenti-84b739301/"
         >LinkedIn <span>↗</span></a
       >
+
+      <a href="#main">Back to top <span>↑</span></a>
     </footer>
   </body>
 </html>
