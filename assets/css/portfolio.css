@@ -153,7 +153,7 @@ dt {
 h1 {
   font-size: clamp(80px, 10.5vw, 150px);
   line-height: 0.87;
-  letter-spacing: -0.082em;
+  letter-spacing: -0.057em;
   margin: 28px 0 34px -0.052em;
 }
 p,
