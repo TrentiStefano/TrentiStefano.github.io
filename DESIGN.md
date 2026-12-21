@@ -1,21 +1,15 @@
 # Stefano Trenti / portfolio
 
-## Brief
-Introduce Stefano to recruiters and engineering teams. Make it easy to see his skills, CV, education, work samples and contact details. Keep PiFrame and Alfred together in a short update with links to their maintained sites. The eleven other projects and research entries remain visible by default. Keep the site usable offline in a static GitHub Pages checkout.
+## Purpose
+Recruiters can open the CV immediately, check education and skills, browse two recent products and filter eleven projects and theses by field. The initial page, animation, documents, fonts and project images work offline. Product sites, university sources, repositories and profiles are external.
 
-## Concept
-A reflective ferrofluid surface responds to pointer direction around the portrait. A damped spring smooths changes in direction. As visitors scroll, a stream moves into the gutter, splitting at the project rows to reveal both images. Scroll position controls the reveal in both directions. The original pointer remains untouched. Keyboard navigation and reduced motion expose all images immediately. A pause control stops both effects. The Gaussian process illustration is conceptual and uses no experimental data.
+## Visual system
+Warm paper #f7f6f0, carbon #131413 and vermilion #ed4725. Dark mode reverses the paper and carbon roles. Manrope carries names and prose, IBM Plex Mono marks disciplines and technical labels. Font files and their licenses live together in assets/fonts. The portrait uses the supplied photograph with a reversible grayscale treatment.
 
-## System
-Light paper #f8f9fb, ink #111923, accent #204de0. Night paper #10151d, ink #f4f7ff, accent #8daaff. Start with the device preference and remember an explicit choice locally. Arial for the name and body, Consolas for technical labels. Two columns over 1180px maximum, with a single column on phones. Allow 60 to 114px between section edges and content.
+## Motion
+The drawing uses flat silhouettes. Local peaks rise from a moving magnetic field. The pointer changes the direction of attraction around the portrait while the native cursor remains untouched. The liquid bridges the portrait and the full-width biography, narrows, then breaks. The gallery uses two related masks, one for the ink and one for the image. Each exposure finishes on its own if the reader stops scrolling.
 
-    ST.                         navigation / theme
-    name / role / CV            portrait and ferrofluid
-    biography                   skills and languages
-    PiFrame                     Alfred
-    selected work / filters
-    two-column illustrated gallery
-    qualifications              PDF links
-    email / profiles            back to top
+The local GSAP ticker drives Canvas 2D and the project masks. No WebGL or remote dependencies. Pause and reduced motion settle the images, and keyboard navigation bypasses the mask. The thesis illustration shows sample curves rather than experimental results.
 
-Use the original portrait and project assets, with preview frames from the two product sites. Keep the native pointer. The GSAP ticker is bundled locally. No network services or build tools are required for viewing.
+## Preview
+Open index.html directly, or serve this folder as static files. GitHub Pages publishes from main.
