@@ -13,6 +13,16 @@
   // One ferrofluid spike per unit of x: wide foot, concave flanks, sharp tip.
   const cusp = (x) => (1 - Math.abs(2 * (x - Math.floor(x)) - 1)) ** 2.1;
   const mix = (x, y, p) => x + (y - x) * p;
+  // Two equal arcs that leave and arrive vertically: the widest bend that fits.
+  function bend(from, to, length, y) {
+    const d = Math.abs(to - from);
+    if (y <= 0 || d < 0.01) return from;
+    if (y >= length) return to;
+    const R = (length * length + d * d) / (4 * d);
+    const near = Math.min(y, length - y);
+    const x = R - Math.sqrt(R * R - near * near);
+    return mix(from, to, (y * 2 < length ? x : d - x) / d);
+  }
   let time = 0,
     paused = false,
     keyboard = false,
@@ -180,9 +190,11 @@
     }
   }
 
+  const drained = (offset) =>
+    smooth((-offset - 5) / Math.max(190, cy * 0.96));
   function pour(offset, active) {
     const c = context(top);
-    const phase = active ? smooth((-offset - 5) / Math.max(190, cy * 0.96)) : 0;
+    const phase = active ? drained(offset) : 0;
     crown(c, time, phase, !reduced.matches);
   }
 
@@ -195,15 +207,15 @@
     const R = Math.hypot(w, h * 0.75) * 1.1 * p;
     const spike = spiked ? Math.min(30, R * 0.2) * (1 - p * p) : 0;
     const pts = [];
-    for (let i = 0; i < 360; i++) {
-      const a = (i / 360) * tau;
+    for (let i = 0; i < 400; i++) {
+      const a = (i / 400) * tau;
       const r =
         R *
           (1 +
             (1 - p) *
               (0.075 * sin(3 * a + seed + p * 4) +
                 0.04 * sin(5 * a - seed - p * 5))) +
-        spike * cusp((i / 360) * 40);
+        spike * cusp(i / 10);
       const x = (fromRight ? w : 0) + r * cos(a);
       pts.push(
         x.toFixed(1) + "px " + (h * 0.25 + r * sin(a)).toFixed(1) + "px",
@@ -326,64 +338,73 @@
     return (y) => {
       let x = bed;
       for (const s of path) {
-        if (y < s.start) break;
-        const p = clamp((y - s.start) / (s.end - s.start));
-        x = mix(s.from, s.x, p * p * p * (p * (p * 6 - 15) + 10));
+        // Never turn harder than a pair of quarter circles.
+        const length = Math.max(
+          s.end - s.start,
+          Math.abs(s.x - s.from) * 1.12,
+        );
+        const top = (s.start + s.end - length) / 2;
+        if (y < top) break;
+        x = bend(s.from, s.x, length, y - top);
       }
       return x;
     };
   }
 
-  function river(c, offset, start, stop, arms, mobile, active) {
+  // The centre line of the stream, shared by the thread and the pools it joins.
+  function route(offset, start, active, mobile) {
+    const mouth = offset + cy + radius;
+    const bed = course(mobile);
+    const fall = Math.max(1, start.top - mouth);
+    const lean = Math.min(radius * (0.2 + 0.07 * sin(time * 0.43)), fall * 0.2);
+    // Drop straight into the pool, then cross to the gutter under its surface.
+    const dive = surface(start, false, active, cx / width) + 40;
+    const cross = Math.max(60, start.top + start.height * 0.85 - dive);
+    return (y) => {
+      const drift =
+        (mobile ? 2.5 : 9) * sin((y + scrollY) * 0.0062 - time * 0.4);
+      return (
+        mix(cx, bed(y), smooth((y - dive) / cross)) +
+        drift * smooth((y - mouth) / 220) -
+        lean * sin(clamp((y - mouth) / fall) * PI) ** 2
+      );
+    };
+  }
+
+  function river(c, offset, stop, arms, mobile, active, at) {
     const mouth = offset + cy + radius;
     const origin = mouth - radius * 0.2;
     const born = active ? smooth((time - 0.5) / 1.5) : 1;
     const end = Math.min(innerHeight + 8, stop.bottom);
     const lower = born < 1 ? Math.min(end, mouth + born * innerHeight) : end;
-    const bed = course(mobile);
     const unit = mobile ? 2.4 : 4.4;
-    // Fillets sit just inside each pool so their shoulders never show.
-    const seams = [
-      { y: surface(start, false, active, cx / width) + 26, dir: -1 },
-      { y: base(start, active, bed(start.bottom) / width) - 30, dir: 1 },
-      { y: surface(stop, true, active, bed(stop.top) / width) + 26, dir: -1 },
-    ];
-    const lean = radius * (0.2 + 0.07 * sin(time * 0.43));
-    const at = (y) => {
-      const page = y + scrollY;
-      const drift = (mobile ? 2.5 : 9) * sin(page * 0.0062 - time * 0.4);
-      return (
-        mix(
-          cx,
-          bed(y),
-          smooth((y - start.top) / Math.max(1, start.height * 0.8)),
-        ) +
-        drift * clamp((y - mouth) / 160) -
-        lean * sin(clamp((y - mouth) / Math.max(1, start.top - mouth)) * PI)
-      );
-    };
     if (origin < lower) {
+      // The underside of the portrait ring, sagging as it drains.
+      const sag = active ? drained(offset) * 0.2 : 0;
+      const rim = (u) => {
+        const y = Math.sqrt(Math.max(0, 1 - ((u * width - cx) / radius) ** 2));
+        return offset + cy + radius * (1.045 + sag * exp((y - 1) * 11)) * y;
+      };
+      collar(c, at, rim, 1, radius * 0.5, radius * 0.95, born);
       const left = [],
         right = [];
-      for (let y = Math.max(-8, origin); y < lower + 3; y += 3) {
+      for (let y = Math.max(-12, origin), step; y < lower + 3; y += step) {
+        const x = at(y);
+        const slope = (at(y + 1) - at(y - 1)) / 2;
+        const long = Math.hypot(1, slope);
+        step = 3 / long;
         // Drops travel down the thread: long tail above, round belly below.
         const gap = mobile ? 300 : 410;
         const s = (y + scrollY - time * 78) / gap;
         const d = (s - Math.floor(s) - 0.66) * gap;
         const bead = bell(d / (d < 0 ? 96 : 34));
         let half = unit * (0.62 + 1.55 * bead);
-        half += radius * 0.3 * exp(-Math.max(0, y - mouth) / (radius * 0.2));
-        for (const seam of seams)
-          if (Math.abs(y - seam.y) < 260)
-            half +=
-              (mobile ? 13 : 40) *
-              exp(-Math.max(0, seam.dir * (y - seam.y)) / 38);
-        const x = at(y);
-        // Keep the thread equally thick where it runs diagonally.
-        half *= Math.min(2.6, Math.hypot(1, (at(y + 4) - x) / 4));
         if (born < 1) half *= Math.sqrt(clamp((lower - y) / 26));
-        left.push([x - half, y]);
-        right.push([x + half, y]);
+        // Offset along the normal so the thread keeps its width in a bend.
+        const nx = half / long,
+          ny = (half * slope) / long;
+        left.push([x - nx, y + ny]);
+        right.push([x + nx, y - ny]);
       }
       c.beginPath();
       for (const [x, y] of left) c.lineTo(x, y);
@@ -462,7 +483,36 @@
       exit * f * H * 0.31
     );
   }
-  function reservoir(c, b, terminal, active) {
+  // Where the stream meets a pool the liquid climbs it. The collar leaves the
+  // surface flat and bends with the thread, so neither end has a corner.
+  function collar(c, at, level, dir, wide, tall, born) {
+    let x = at(0),
+      y = 0;
+    for (let i = 0; i < 4; i++) {
+      y = level(x / width);
+      x = at(y);
+    }
+    const core = width <= 740 ? 1.2 : 2.4;
+    c.beginPath();
+    for (let i = -48; i <= 48; i++) {
+      const v = Math.abs(i / 48);
+      const u = v * v * v;
+      const px = Math.sign(i) * (core + wide * u);
+      const lift = born * tall * (1 - v) ** 2;
+      const py = level((x + px) / width) + dir * lift;
+      const bent = at(dir < 0 ? Math.min(py, y) : Math.max(py, y));
+      c.lineTo(bent + px, py);
+    }
+    // Close along the surface itself, just inside the pool.
+    for (let i = 24; i >= -24; i--) {
+      const px = ((wide + core) * i) / 24;
+      c.lineTo(x + px, level((x + px) / width) - dir * 2);
+    }
+    c.closePath();
+    c.fill();
+    return (px) => 1 - bell((px - x) / (wide * 0.8));
+  }
+  function reservoir(c, b, terminal, active, at) {
     if (b.top > innerHeight + 170 || b.bottom < -155) return;
     // The magnet under the surface is the pointer, or a slow patrol without it.
     const near = pointer.active && active;
@@ -476,9 +526,19 @@
     const reach = Math.min(230, width * 0.2);
     const pitch = width <= 740 ? 17 : 25;
     const step = pitch / 10;
+    const small = width <= 740;
+    const flare = [
+      small ? 40 : 105,
+      small ? 100 : 230,
+      active ? smooth((time - 1.4) / 0.9) : 1,
+    ];
+    const top = (u) => surface(b, terminal, active, u);
+    const calm = at ? collar(c, at, top, -1, ...flare) : () => 1;
+    if (at && !terminal)
+      collar(c, at, (u) => base(b, active, u), 1, ...flare);
     c.beginPath();
     for (let x = 0; x <= width + step; x += step) {
-      const h = rise * bell((x - poleX) / reach);
+      const h = rise * bell((x - poleX) / reach) * calm(x);
       c.lineTo(
         x,
         surface(b, terminal, active, x / width) -
@@ -486,8 +546,8 @@
       );
     }
     if (terminal) {
-      c.lineTo(width, b.bottom + 10);
-      c.lineTo(0, b.bottom + 10);
+      c.lineTo(width, b.bottom);
+      c.lineTo(0, b.bottom);
     } else
       for (let x = width; x >= -6; x -= 6)
         c.lineTo(x, base(b, active, x / width));
@@ -516,10 +576,15 @@
     // bisect any glyph without ever leaving white letters on white paper.
     c.fillStyle = "#fff";
     const arms = stations(now, active && !keyboard, mobile);
-    if (!reduced.matches) river(c, position, start, stop, arms, mobile, active);
-    reservoir(c, start, false, active);
-    reservoir(c, stop, true, active);
+    const at = reduced.matches ? null : route(position, start, active, mobile);
+    if (at) river(c, position, stop, arms, mobile, active, at);
+    reservoir(c, start, false, active, at);
+    reservoir(c, stop, true, active, at);
     if (dirty) root.classList.add("flowing");
+    root.classList.toggle(
+      "ending",
+      root.scrollHeight - innerHeight - scrollY < 80,
+    );
     dirty = false;
     lastY = scrollY;
     lastTop = position;
