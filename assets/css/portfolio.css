@@ -25,6 +25,7 @@
     500 17px/1.58 Manrope,
     Arial,
     sans-serif;
+  font-variant-emoji: text;
   letter-spacing: -0.02em;
   color: var(--ink);
   background: var(--bg);
@@ -46,9 +47,22 @@
 [hidden] {
   display: none !important;
 }
+/* Phones show the root colour past the end of the page, behind the address
+   bar. The paper sits on its own layer so that area can match the footer. */
+:root.ending {
+  background: var(--fluid);
+}
 body {
+  position: relative;
   margin: 0;
   overflow-x: clip;
+}
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
 }
 header,
 main,
