@@ -35,3 +35,31 @@ document.querySelector('a[href="#masters"]').addEventListener("click", () => {
   if (document.querySelector("#masters").hidden)
     filters.querySelector("button").click();
 });
+
+// The header steps aside while reading and returns on the way back up.
+const header = document.querySelector("header");
+let previous = scrollY;
+addEventListener(
+  "scroll",
+  () => {
+    const y = Math.max(0, scrollY);
+    header.classList.toggle("stuck", y > 100);
+    if (Math.abs(y - previous) < 6) return;
+    header.classList.toggle("away", y > previous && y > 160);
+    previous = y;
+  },
+  { passive: true },
+);
+
+const links = [...document.querySelectorAll("nav a")];
+const spy = new IntersectionObserver(
+  (entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const link = links.find((a) => a.hash === "#" + target.id);
+      if (isIntersecting) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  },
+  { rootMargin: "-50% 0px -50% 0px" },
+);
+for (const link of links) spy.observe(document.querySelector(link.hash));

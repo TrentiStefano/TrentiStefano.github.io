@@ -9,7 +9,9 @@
   const clamp = (x) => Math.max(0, Math.min(x, 1));
   const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
   const bell = (x) => exp(-x * x);
-  const ease = (x) => 1 - (1 - clamp(x)) ** 3;
+  const ease = (x) => 1 - (1 - clamp(x)) ** 2.4;
+  // One ferrofluid spike per unit of x: wide foot, concave flanks, sharp tip.
+  const cusp = (x) => (1 - Math.abs(2 * (x - Math.floor(x)) - 1)) ** 2.1;
   const mix = (x, y, p) => x + (y - x) * p;
   let time = 0,
     paused = false,
@@ -27,13 +29,16 @@
   const pointer = { x: 0, y: 0, active: false };
   const magnet = { x: 0, y: 0, dx: 0, dy: 0 };
   const top = document.querySelector("#ink");
-  const bottom = document.querySelector("#tide");
-  const end = document.querySelector("#end");
-  const work = document.querySelector("#Projects");
+
+  const about = document.querySelector("#About");
+  const footer = document.querySelector("footer");
+  const grid = document.querySelector(".grid");
+  let rise = 0,
+    poleX = 0;
   const stream = document.createElement("canvas");
   stream.id = "stream";
   stream.setAttribute("aria-hidden", "true");
-  work.prepend(stream);
+  document.body.prepend(stream);
   const cards = [...document.querySelectorAll(".media,.app-image")].map(
     (el) => ({
       el,
@@ -60,16 +65,17 @@
     cx = box.left + box.width / 2;
     cy = box.top - rect.top + box.height / 2;
     size(top, width, height + 1);
-    const depth = Math.min(172, Math.max(104, width * 0.112));
-    size(bottom, width, depth);
-    size(end, width, depth);
     size(stream, width, innerHeight);
     dirty = true;
     resize = false;
   }
   function context(canvas) {
     const c = canvas.getContext("2d");
+    // Clear in device pixels: the scale drops below 1 when zoomed out.
+    c.save();
+    c.resetTransform();
     c.clearRect(0, 0, canvas.width, canvas.height);
+    c.restore();
     c.fillStyle = pigment;
     return c;
   }
@@ -86,7 +92,7 @@
     const d = Math.hypot(x, y);
     const force = pointer.active
       ? smooth(d / (radius * 0.8)) *
-        (1 - 0.76 * smooth((d - radius * 1.6) / width))
+        (1 - 0.6 * smooth((d - radius * 1.6) / width))
       : 0;
     for (const axis of ["x", "y"]) {
       const target = (force * (axis === "x" ? x : y)) / Math.max(d, 1);
@@ -96,95 +102,79 @@
     }
   }
 
-  // Localised peaks grow along three migrating poles. A broad shoulder and
-  // a narrow tip give a cluster a different silhouette at each orientation.
+  // Rosensweig spikes: evenly packed cones whose height follows the field.
+  // The field has a strong pole facing the pointer and a weak one opposite.
+  const SPIKES = 58;
   function crown(c, t, fall, active) {
-    const mx = active ? magnet.x : 0,
-      my = active ? magnet.y : 0;
-    const left = -2.38 + 0.34 * sin(t * 0.71);
-    const right = -0.39 + 0.29 * cos(t * 0.81);
-    const low = 2.04 + 0.4 * sin(t * 0.56);
-    const shift = 0.15 * sin(t * 0.51);
-    function surface(a) {
-      const x = cos(a),
-        y = sin(a);
-      const pull = Math.pow(Math.max(0, x * mx + y * my), 9);
-      const ridge =
-        exp(10 * (cos(a - left) - 1)) +
-        0.83 * exp(8 * (cos(a - right) - 1)) +
-        0.7 * exp(15 * (cos(a - low) - 1));
-      const slow =
-        0.07 * sin(3 * a + t * 0.83) +
-        0.044 * cos(5 * a - t * 0.68) +
-        0.033 * sin(7 * a + 0.9 * t);
-      const phase =
-        45 * a +
-        4.4 * sin(3 * a + t * 0.66) +
-        1.2 * cos(6 * a - t * 0.59) -
-        t * 1.35;
-      const apex = Math.pow(0.5 + 0.5 * cos(phase), 2.6);
-      const swell = 0.63 + 0.37 * sin(8 * a + 0.78 * t);
-      const body = 1.139 + slow + ridge * 0.155 + pull * 0.28;
-      const teeth = (0.008 + ridge * 0.255 + pull * 0.145) * swell * apex;
-      const drain = fall * 0.32 * exp((y - 1) * 11);
-      return (
-        radius * (1.025 + (body + teeth - 1.025) * (1 - 0.68 * fall) + drain)
-      );
-    }
+    const born = active ? ease(t / 1.1) : 1;
+    const grown = active ? ease((t - 0.35) / 1.5) : 1;
+    const hold = active ? Math.min(1, Math.hypot(magnet.x, magnet.y)) : 0;
+    const idle = -0.85 + 0.75 * sin(t * 0.27) + 0.2 * sin(t * 0.61);
+    const mx = (active ? magnet.x : 0) + (1 - hold) * cos(idle);
+    const my = (active ? magnet.y : 0) + (1 - hold) * sin(idle);
+    const field = (x, y) => {
+      const d = x * mx + y * my;
+      const e = x * (0.55 * my - 0.83 * mx) - y * (0.55 * mx + 0.83 * my);
+      return exp(3.6 * (d - 1)) + 0.55 * exp(5.5 * (e - 1));
+    };
+    const calm = 1 - 0.85 * fall;
+    const skin = (a, f) =>
+      1 + (0.055 + 0.1 * f * calm + 0.012 * sin(3 * a + t * 0.6)) * born;
+    const height = (y, f) =>
+      (0.012 + 0.4 * f) * grown * calm * (1 - exp(9 * (y - 1)));
 
-    // Field lines fan out near the poles and sink into the fluid elsewhere.
+    // Field lines wrap the envelope of the spikes and open up at the poles.
     c.save();
     c.strokeStyle = pigment;
-    c.lineWidth = 0.85;
-    for (let j = 1; j <= 7; j++) {
-      c.globalAlpha = (1 - fall) * (0.9 - j * 0.087);
+    c.lineWidth = 0.9;
+    for (let j = 1; j <= 4; j++) {
+      c.globalAlpha = (1 - fall) * grown * (0.62 - j * 0.1);
       c.beginPath();
-      for (let i = 0; i <= 320; i++) {
-        const a = (tau * i) / 320;
-        const x = cos(a),
-          y = sin(a);
-        const focus =
-          exp(4.5 * (cos(a - left) - 1)) +
-          0.91 * exp(4 * (cos(a - low) - 1)) +
-          0.85 * exp(5 * (cos(a - right) - 1));
-        const pull = Math.pow(Math.max(0, x * mx + y * my), 6);
-        const spread = 0.024 * j + 0.003 * j * j;
+      for (let i = 0; i <= 240; i++) {
+        const a = (tau * i) / 240,
+          x = cos(a),
+          y = sin(a),
+          f = field(x, y);
         const r =
           radius *
-          (0.997 +
-            0.066 * sin(3 * a + t * 0.83) +
-            0.044 * cos(5 * a - t * 0.68) +
-            (0.3 + spread) * focus +
-            0.31 * pull);
+          (skin(a, f) + height(y, f) + grown * j * (0.008 + 0.055 * f));
         c.lineTo(cx + r * x, cy + r * y);
       }
       c.stroke();
     }
     c.restore();
+
     c.beginPath();
-    for (let i = 0; i < 1440; i++) {
-      const a = (i * tau) / 1440,
-        r = surface(a);
-      c.lineTo(cx + r * cos(a), cy + r * sin(a));
+    for (let i = 0; i < 2320; i++) {
+      const a = (i * tau) / 2320,
+        x = cos(a),
+        y = sin(a),
+        f = field(x, y);
+      const u = (a / tau) * SPIKES + t * 0.16;
+      const id = ((Math.floor(u) % SPIKES) + SPIKES) % SPIKES;
+      const own = 0.84 + 0.16 * sin(id * 2.4 + t * 1.7);
+      const drain = fall * 0.2 * exp((y - 1) * 11);
+      const r = radius * (skin(a, f) + height(y, f) * own * cusp(u) + drain);
+      c.lineTo(cx + r * x, cy + r * y);
     }
     c.closePath();
     c.fill();
-    // Pinch off droplets at the shoulder of a moving pole.
-    for (let i = 0; i < 14; i++) {
-      const a =
-        [left, right, low][i % 3] + 0.64 * sin(i * 7.7 + t * 0.37) + shift;
-      const cycle = 0.5 + 0.5 * sin(t * (0.68 + 0.03 * i) + i * 4.4);
-      const r = surface(a) + radius * (cycle * 0.3 - 0.045);
-      const s =
-        radius *
-        (0.011 + 0.04 * (0.5 + 0.5 * sin(i * 17.53)) ** 2) *
-        (1 - 0.66 * fall);
+
+    // A few droplets hover over the strong pole, pulled out and drawn back.
+    const pole = Math.atan2(my, mx);
+    for (let i = 0; i < 5; i++) {
+      const a = pole + (i - 2) * 0.27 + 0.05 * sin(t * 0.5 + i);
+      const x = cos(a),
+        y = sin(a),
+        f = field(x, y);
+      const lift = 0.5 + 0.5 * sin(t * (0.7 + 0.07 * i) + i * 2.3);
+      const r = radius * (skin(a, f) + height(y, f) * (0.7 + 0.62 * lift));
       drop(
         c,
-        cx + cos(a) * r,
-        cy + sin(a) * r,
-        s,
-        1 + 0.65 * (1 - cycle),
+        cx + x * r,
+        cy + y * r,
+        radius * (0.01 + 0.012 * ((i * 3) % 4)) * 0.62 * grown * (1 - fall),
+        1.35 - 0.35 * lift,
         a + PI / 2,
       );
     }
@@ -192,194 +182,31 @@
 
   function pour(offset, active) {
     const c = context(top);
-    const t = time;
-    const floor = height + 1;
-    const gap = floor - cy - radius;
-    const phase = reduced.matches
-      ? 0
-      : smooth((-offset - 5) / Math.max(190, cy * 0.96));
-    const open = smooth(phase * 1.7);
-    const pinch = smooth((phase - 0.48) / 0.39);
-    const sweep = radius * 0.29 * sin(t * 0.5 + 0.7);
-    const x = cx + sweep;
-    // The reservoir rises to meet the neck. Its top edge extends across the
-    // entire page and shares an exact fill with the inverted About section.
-    c.beginPath();
-    c.moveTo(0, floor);
-    for (let i = 0; i <= 320; i++) {
-      const u = i / 320;
-      const wave =
-        0.5 +
-        0.23 * sin(8 * u + 0.44 * t) +
-        0.18 * sin(15 * u - 0.36 * t) +
-        0.085 * cos(29 * u + t * 0.63);
-      const peak = bell((u * width - x) / (radius * (0.65 + phase)));
-      const level =
-        gap * (0.08 + wave * 0.22 + peak * (0.12 + 0.27 * open - 0.21 * pinch));
-      c.lineTo(width * u, floor - level);
-    }
-    c.lineTo(width, floor);
-    c.fill();
-    const from = cy + radius * 0.79;
-    const dist = floor - from;
-    const neck = radius * (0.035 + 0.16 * open) * (1 - pinch);
-    const head = from + dist * (0.24 + 0.54 * open - 0.48 * pinch);
-    const mid = from + (head - from) * 0.55;
-    const tip = mix(cx, x, open * (1 - pinch));
-    const foot = radius * (0.056 + 0.12 * open) * (1 - pinch);
-    c.beginPath();
-    c.moveTo(cx - radius * 0.56, from);
-    c.bezierCurveTo(
-      cx - radius * 0.21,
-      from + radius * 0.17,
-      tip - neck,
-      mid - radius * 0.045,
-      tip - neck,
-      mid,
-    );
-    c.bezierCurveTo(
-      tip - neck,
-      head - foot * 0.28,
-      tip - foot,
-      head - foot * 0.4,
-      tip - foot,
-      head,
-    );
-    c.bezierCurveTo(
-      tip - foot,
-      head + foot,
-      tip + foot,
-      head + foot,
-      tip + foot,
-      head,
-    );
-    c.bezierCurveTo(
-      tip + foot,
-      head - foot * 0.4,
-      tip + neck,
-      head - foot * 0.28,
-      tip + neck,
-      mid,
-    );
-    c.bezierCurveTo(
-      tip + neck,
-      mid - radius * 0.045,
-      cx + radius * 0.28,
-      from + radius * 0.17,
-      cx + radius * 0.55,
-      from,
-    );
-    c.fill();
-    // A lip climbs from the pool to the descending drop and recedes
-    // independently, leaving the liquid thread between them to snap.
-    const merge =
-      smooth((open - 0.27) / 0.54) * (1 - smooth((phase - 0.72) / 0.28));
-    if (merge > 0) {
-      const base = floor - gap * 0.17,
-        crest = base - gap * 0.58 * merge;
-      c.beginPath();
-      c.moveTo(x - radius * 0.78, base);
-      c.bezierCurveTo(
-        x - radius * 0.24,
-        base,
-        x - radius * 0.13 * merge,
-        crest,
-        x,
-        crest,
-      );
-      c.bezierCurveTo(
-        x + radius * 0.13 * merge,
-        crest,
-        x + radius * 0.25,
-        base,
-        x + radius * 0.78,
-        base,
-      );
-      c.lineTo(x + radius * 0.78, floor);
-      c.lineTo(x - radius * 0.78, floor);
-      c.fill();
-    }
-    crown(c, t, phase, !reduced.matches);
-    for (let i = 0; i < 4; i++) {
-      const v = (i * 0.27 + t * 0.21 + phase * 0.6) % 1;
-      drop(
-        c,
-        cx + radius * (0.5 + i * 0.1) * sin(i * 4.8 + 0.6) + v * sweep,
-        from + dist * v,
-        radius * (0.02 + 0.037 * (i % 2)) * Math.sin(v * PI),
-        1.3,
-      );
-    }
+    const phase = active ? smooth((-offset - 5) / Math.max(190, cy * 0.96)) : 0;
+    crown(c, time, phase, !reduced.matches);
   }
 
-  // Reuse the reservoir upside down as it releases the software projects.
-  function shore(canvas, flip, offset) {
-    const c = context(canvas),
-      h = canvas.clientHeight;
-    const t = time * 0.52;
-    c.save();
-    if (flip) {
-      c.translate(0, h);
-      c.scale(1, -1);
-    }
-    const at = 0.49 + 0.083 * sin(t);
-    const depth = reduced.matches
-      ? 0
-      : smooth((innerHeight - offset) / innerHeight);
-    c.beginPath();
-    c.moveTo(0, 0);
-    for (let i = 0; i <= 320; i++) {
-      const u = i / 320;
-      const swell =
-        0.28 + 0.09 * sin(u * 8 + t) + 0.06 * cos(19 * u - t * 0.75);
-      const bridge =
-        bell((u - at) / 0.072) * 0.19 +
-        bell((u - at) / 0.022) * (0.11 + depth * 0.14);
-      c.lineTo(width * u, h * (swell + bridge));
-    }
-    c.lineTo(width, 0);
-    c.fill();
-    for (let i = 0; i < 5; i++) {
-      const v = (time * 0.24 + i * 0.33 + depth * 0.76) % 1;
-      drop(
-        c,
-        at * width + sin(5 * i + v) * h * 0.23,
-        h * (0.42 + 0.54 * v),
-        h * (i % 2 ? 0.037 : 0.068) * sin(PI * v),
-        1.16,
-      );
-    }
-    c.restore();
-  }
-  // Project a corrugated liquid front towards the four sides of a card.
-  // The ink and the photograph travel through the same contour at different
-  // times, so the first wave leaves a solid lip along the second.
-  function mask(p, fromRight, seed) {
-    if (p >= 1) return "";
+  // Ink floods a card from the point where its arm touches the edge. The
+  // photograph follows the same front a moment later, so a band of liquid
+  // with live spikes always leads the picture.
+  function flood(p, w, h, fromRight, seed, spiked) {
     if (p <= 0) return "inset(50%)";
+    if (p >= 1) return "";
+    const R = Math.hypot(w, h * 0.75) * 1.1 * p;
+    const spike = spiked ? Math.min(30, R * 0.2) * (1 - p * p) : 0;
     const pts = [];
-    const reach = smooth(p);
-    const centerX = 0.06 + 0.44 * reach;
-    const centerY = 0.25 + 0.25 * reach;
-    for (let i = 0; i < 160; i++) {
-      const a = (i / 160) * tau;
-      const x = cos(a),
-        y = sin(a);
-      const square = 0.5 / Math.max(Math.abs(x), Math.abs(y));
-      const ripple =
-        sin(PI * p) *
-        (0.051 * sin(4 * a + seed + p * 6) +
-          0.019 * sin(8 * a - p * 8) +
-          0.007 * cos(18 * a + seed + p * 9));
-      const length =
-        mix(0.044, mix(0.51, square, smooth((p - 0.5) * 2)), reach) + ripple;
-      const xx = centerX + x * length;
-      const yy = centerY + y * length;
+    for (let i = 0; i < 360; i++) {
+      const a = (i / 360) * tau;
+      const r =
+        R *
+          (1 +
+            (1 - p) *
+              (0.075 * sin(3 * a + seed + p * 4) +
+                0.04 * sin(5 * a - seed - p * 5))) +
+        spike * cusp((i / 360) * 40);
+      const x = (fromRight ? w : 0) + r * cos(a);
       pts.push(
-        ((fromRight ? 1 - xx : xx) * 100).toFixed(2) +
-          "% " +
-          (yy * 100).toFixed(2) +
-          "%",
+        x.toFixed(1) + "px " + (h * 0.25 + r * sin(a)).toFixed(1) + "px",
       );
     }
     return "polygon(" + pts.join(",") + ")";
@@ -390,143 +217,316 @@
     card.image.style.transform = "";
     card.done = true;
   }
-  function gallery(now, active, projectBox) {
-    const c = context(stream);
-    const mobile = width <= 740;
-    const r = mobile ? Math.min(width * 0.016, 8) : Math.min(18, width * 0.015);
-    const gate = innerHeight * 0.91;
-    const x = mobile ? width * 0.024 : width / 2;
-    const y =
-      gate - 48 + Math.min(46, innerHeight * 0.05) * sin(scrollY * 0.01);
-    const areas = cards.map((card) => card.el.getBoundingClientRect());
-    let inMotion = false;
-    const show =
-      active &&
-      areas[2] &&
-      projectBox.top < gate - 230 &&
-      projectBox.bottom > gate;
-    if (show) {
-      const size =
-        r *
-        smooth((gate - projectBox.top - 230) / 125) *
-        smooth((projectBox.bottom - gate) / 190);
-      const bend = sin(scrollY * 0.018) * size * 0.74;
-      c.beginPath();
-      c.moveTo(x, y - size * 5);
-      c.bezierCurveTo(
-        x + bend * 1.6,
-        y - size * 2,
-        x + size * 1.22,
-        y - size,
-        x + size,
-        y,
-      );
-      c.bezierCurveTo(
-        x + size * 0.7,
-        y + size * 1.38,
-        x - size * 1.2,
-        y + size * 1.35,
-        x - size,
-        y,
-      );
-      c.bezierCurveTo(
-        x - size * 0.83,
-        y - size * 1.2,
-        x + bend * 1.5,
-        y - size * 2,
-        x,
-        y - size * 5,
-      );
-      c.fill();
-      drop(c, x - bend, y - size * 5.9, size * 0.26, 1.3);
-      drop(c, x + bend * 0.75, y - size * 7, size * 0.14);
-    }
-    cards.forEach((card, i) => {
-      const b = areas[i];
-      if (!b.width) return;
-      if (!active || b.top < innerHeight * 0.26) {
+  // Reveal the cards and report where each one needs an arm of liquid.
+  function stations(now, active, mobile) {
+    const H = innerHeight;
+    const arms = [];
+    const seats = cards.map((card) => card.el.getBoundingClientRect());
+    for (const [i, b] of seats.entries()) {
+      if (!b.width) continue;
+      const card = cards[i];
+      const right = !mobile && b.left + b.width * 0.5 < width / 2;
+      let grow = 1;
+      if (!active || b.top < H * 0.12) {
         if (!card.done) finish(card);
-        return;
-      }
-      if (b.top > innerHeight + 65) {
-        if (card.done || card.started !== null) {
-          card.started = null;
-          card.done = false;
-          card.el.style.clipPath = "";
+      } else if (b.top > H + 60) {
+        card.started = null;
+        card.done = false;
+        card.el.style.clipPath = "inset(50%)";
+        card.image.style.clipPath = "";
+      } else if (!card.done) {
+        // Scrolling pulls the ink through the card. If the reader stops part
+        // way, the same exposure finishes on its own.
+        const travel = H * 0.94 - b.top - b.height * 0.12;
+        if (travel < 0) {
+          card.el.style.clipPath = "inset(50%)";
+          continue;
         }
-        return;
-      }
-      if (card.done) return;
-      const right = !mobile && b.left + b.width * 0.5 < x;
-      if (card.started === null) {
-        if (b.top > gate) {
-          card.el.style.clipPath = b.top < innerHeight ? "inset(50%)" : "";
-          return;
+        card.started ??= now;
+        const p = clamp(
+          Math.max((now - card.started) / 1.5, travel / Math.min(520, H * 0.6)),
+        );
+        grow = clamp(p / 0.16);
+        if (p >= 1) finish(card);
+        else {
+          const q = (p - 0.12) / 0.88;
+          card.el.style.clipPath = flood(
+            ease(q * 1.25),
+            b.width,
+            b.height,
+            right,
+            i,
+            true,
+          );
+          card.image.style.clipPath = flood(
+            ease((q - 0.16) / 0.84),
+            b.width,
+            b.height,
+            right,
+            i,
+            false,
+          );
+          card.image.style.transform =
+            "scale(" + (1 + 0.1 * (1 - ease(q))) + ")";
         }
-        card.started = now + (right ? 0 : 0.05);
       }
-      const elapsed = now - card.started;
-      const p = clamp(
-        Math.max(elapsed / 0.84, (gate - b.top) / (innerHeight * 0.46)),
-      );
-      if (p >= 1) {
-        finish(card);
-        return;
-      }
-      inMotion = true;
-      card.el.style.clipPath = mask(clamp(p * 1.33), right, i);
-      card.image.style.clipPath = mask(clamp((p - 0.095) / 0.905), right, i);
-      card.image.style.transform = "scale(" + (1 + 0.14 * (1 - ease(p))) + ")";
-      if (show && i >= 2 && p < 0.65) {
-        const target = right ? b.right : b.left;
-        const ty = b.top + b.height * 0.25;
-        const w = r * sin((PI * p) / 0.65);
-        if (Math.abs(target - x) > 100) return;
-        c.beginPath();
-        c.moveTo(x, y - w * 0.78);
-        c.bezierCurveTo(x, ty, target, ty - w, target, ty - w * 2.35);
-        c.lineTo(target, ty + w * 2.35);
-        c.bezierCurveTo(target, ty + w, x, ty + w, x, y + w * 0.75);
-        c.fill();
-      }
-    });
-    return inMotion;
+      const y = b.top + b.height * 0.25;
+      if (y < -60 || y > H + 60) continue;
+      arms.push({
+        y,
+        edge: right ? b.right - 1 : b.left + 1,
+        grow: smooth(grow),
+        // Higher on the screen the arm thins, snaps and is drawn back.
+        part: active ? smooth((H * 0.36 - y) / (H * 0.26)) : 0,
+      });
+    }
+    return arms;
   }
 
-  let rendering = false;
+  // The stream runs through the gutter of every row. The gutters alternate
+  // sides, so the liquid meanders between the cards on its way down.
+  function course(mobile) {
+    const bed = mobile ? width * 0.041 : width * 0.5;
+    const stops = [];
+    if (!mobile) {
+      const rows = [...grid.children].filter((el) => !el.hidden);
+      const lane = grid.clientWidth * 0.035;
+      for (let i = 0; i < rows.length; i += 2) {
+        const a = rows[i].getBoundingClientRect();
+        const b = (rows[i + 1] || rows[i]).getBoundingClientRect();
+        const m = rows[i].querySelector(".media").getBoundingClientRect();
+        stops.push({
+          top: [a.top, b.top],
+          bottom: [a.bottom, b.bottom],
+          x: m.right + lane,
+        });
+      }
+    }
+    // A bend towards one side only has to clear the card on that side.
+    const path = [];
+    for (const [i, s] of stops.entries()) {
+      const before = stops[i - 1];
+      const from = before ? before.x : bed;
+      const side = s.x > from ? 1 : 0;
+      const end = s.top[1 - side] - 12;
+      path.push({
+        start: before ? before.bottom[side] + 6 : end - 330,
+        end,
+        from,
+        x: s.x,
+      });
+      if (i === stops.length - 1)
+        path.push({
+          start: Math.max(...s.bottom) + 6,
+          end: Math.max(...s.bottom) + 300,
+          from: s.x,
+          x: bed,
+        });
+    }
+    return (y) => {
+      let x = bed;
+      for (const s of path) {
+        if (y < s.start) break;
+        const p = clamp((y - s.start) / (s.end - s.start));
+        x = mix(s.from, s.x, p * p * p * (p * (p * 6 - 15) + 10));
+      }
+      return x;
+    };
+  }
+
+  function river(c, offset, start, stop, arms, mobile, active) {
+    const mouth = offset + cy + radius;
+    const origin = mouth - radius * 0.2;
+    const born = active ? smooth((time - 0.5) / 1.5) : 1;
+    const end = Math.min(innerHeight + 8, stop.bottom);
+    const lower = born < 1 ? Math.min(end, mouth + born * innerHeight) : end;
+    const bed = course(mobile);
+    const unit = mobile ? 2.4 : 4.4;
+    // Fillets sit just inside each pool so their shoulders never show.
+    const seams = [
+      { y: surface(start, false, active, cx / width) + 26, dir: -1 },
+      { y: base(start, active, bed(start.bottom) / width) - 30, dir: 1 },
+      { y: surface(stop, true, active, bed(stop.top) / width) + 26, dir: -1 },
+    ];
+    const lean = radius * (0.2 + 0.07 * sin(time * 0.43));
+    const at = (y) => {
+      const page = y + scrollY;
+      const drift = (mobile ? 2.5 : 9) * sin(page * 0.0062 - time * 0.4);
+      return (
+        mix(
+          cx,
+          bed(y),
+          smooth((y - start.top) / Math.max(1, start.height * 0.8)),
+        ) +
+        drift * clamp((y - mouth) / 160) -
+        lean * sin(clamp((y - mouth) / Math.max(1, start.top - mouth)) * PI)
+      );
+    };
+    if (origin < lower) {
+      const left = [],
+        right = [];
+      for (let y = Math.max(-8, origin); y < lower + 3; y += 3) {
+        // Drops travel down the thread: long tail above, round belly below.
+        const gap = mobile ? 300 : 410;
+        const s = (y + scrollY - time * 78) / gap;
+        const d = (s - Math.floor(s) - 0.66) * gap;
+        const bead = bell(d / (d < 0 ? 96 : 34));
+        let half = unit * (0.62 + 1.55 * bead);
+        half += radius * 0.3 * exp(-Math.max(0, y - mouth) / (radius * 0.2));
+        for (const seam of seams)
+          if (Math.abs(y - seam.y) < 260)
+            half +=
+              (mobile ? 13 : 40) *
+              exp(-Math.max(0, seam.dir * (y - seam.y)) / 38);
+        const x = at(y);
+        // Keep the thread equally thick where it runs diagonally.
+        half *= Math.min(2.6, Math.hypot(1, (at(y + 4) - x) / 4));
+        if (born < 1) half *= Math.sqrt(clamp((lower - y) / 26));
+        left.push([x - half, y]);
+        right.push([x + half, y]);
+      }
+      c.beginPath();
+      for (const [x, y] of left) c.lineTo(x, y);
+      for (let i = right.length - 1; i >= 0; i--)
+        c.lineTo(right[i][0], right[i][1]);
+      c.closePath();
+      c.fill();
+    }
+
+    // Arms: a neck of liquid with a fillet where it leaves the stream and
+    // another where it wets the card.
+    for (const arm of arms) {
+      const x = at(arm.y);
+      const length = arm.edge - x;
+      const scale = Math.min(1, Math.abs(length) / 46);
+      const neck = unit * 0.85 - (unit * 0.85 + 5) * arm.part;
+      const tight = 3.2 + arm.part * 9;
+      const upper = [],
+        under = [];
+      for (let i = 0; i <= 44; i++) {
+        const u = (i / 44) * arm.grow;
+        let half =
+          neck +
+          (1 - 0.65 * arm.part) *
+            scale *
+            (32 * (1 - u) ** tight +
+              36 * arm.grow ** 5 * u ** tight * (1 - arm.part));
+        if (arm.grow < 1) half *= Math.sqrt(1 - (i / 44) ** 6);
+        half = Math.max(0, half);
+        const y = arm.y + 7 * scale * sin(PI * u) * (1 - arm.part);
+        upper.push([x + length * u, y - half]);
+        under.push([x + length * u, y + half]);
+      }
+      c.beginPath();
+      for (const p of upper) c.lineTo(p[0], p[1]);
+      for (let i = under.length - 1; i >= 0; i--)
+        c.lineTo(under[i][0], under[i][1]);
+      c.closePath();
+      c.fill();
+    }
+  }
+
+  // The dark sections are pools. These two edges fill and drain them.
+  const deep = () => Math.min(145, width * 0.1 + 35);
+  function surface(b, terminal, active, u) {
+    const H = innerHeight;
+    const depth = deep();
+    const entry = active ? smooth((b.top - H * 0.1) / (H * 0.8)) : 0;
+    const advance = terminal
+      ? smooth((root.scrollHeight - H - scrollY) / Math.min(310, b.height))
+      : 1;
+    const center = terminal ? (width <= 740 ? 0.041 : 0.5) : cx / width;
+    const front = bell((u - center) / 0.17);
+    const t = time * 0.52;
+    const wave = 0.13 * sin(7 * u + t) + 0.07 * cos(15 * u - t * 0.75);
+    return (
+      b.top +
+      (terminal ? 14 : -depth * 0.48) +
+      entry * advance * Math.min(b.height * 0.85, H * 0.55) -
+      depth * (wave + front * 0.23) -
+      entry * advance * front * H * 0.29
+    );
+  }
+  function base(b, active, u) {
+    const H = innerHeight;
+    const depth = deep();
+    const exit = active ? smooth((H * 0.77 - b.bottom) / (H * 0.85)) : 0;
+    const f = bell((u - (width <= 740 ? 0.041 : 0.5)) / 0.13);
+    const t = time * 0.52;
+    const wave = 0.12 * sin(8 * u - t) + 0.07 * cos(14 * u + t * 0.59);
+    return (
+      b.bottom +
+      depth * 0.39 -
+      exit * Math.min(b.height * 0.82, H * 0.55) +
+      depth * (wave + 0.28 * f) +
+      exit * f * H * 0.31
+    );
+  }
+  function reservoir(c, b, terminal, active) {
+    if (b.top > innerHeight + 170 || b.bottom < -155) return;
+    // The magnet under the surface is the pointer, or a slow patrol without it.
+    const near = pointer.active && active;
+    const mx = near
+      ? pointer.x
+      : width * (0.5 + 0.38 * sin(time * 0.21 + (terminal ? 2 : 0)));
+    const level = surface(b, terminal, active, mx / width);
+    const pull = near ? bell((pointer.y - level) / 260) : 0.55;
+    rise += (pull - rise) * 0.07;
+    poleX += (mx - poleX) * 0.09;
+    const reach = Math.min(230, width * 0.2);
+    const pitch = width <= 740 ? 17 : 25;
+    const step = pitch / 10;
+    c.beginPath();
+    for (let x = 0; x <= width + step; x += step) {
+      const h = rise * bell((x - poleX) / reach);
+      c.lineTo(
+        x,
+        surface(b, terminal, active, x / width) -
+          h * (16 + (width <= 740 ? 26 : 50) * cusp(x / pitch)),
+      );
+    }
+    if (terminal) {
+      c.lineTo(width, b.bottom + 10);
+      c.lineTo(0, b.bottom + 10);
+    } else
+      for (let x = width; x >= -6; x -= 6)
+        c.lineTo(x, base(b, active, x / width));
+    c.closePath();
+    c.fill();
+  }
+
   function tick(now, delta) {
     if (document.hidden) return;
     if (resize) measure();
     const active = !paused && !reduced.matches;
     const position = hero.getBoundingClientRect().top;
     const changed = dirty || scrollY !== lastY || position !== lastTop;
+    if (!changed && !active) return;
     const dt = Math.min(0.032, delta / 1000);
     if (active) time += dt;
-    const visible = position + height > 0;
-    if (visible && (changed || active)) {
+    const start = about.getBoundingClientRect(),
+      stop = footer.getBoundingClientRect();
+    const mobile = width <= 740;
+    if (position + height > 0 || dirty) {
       if (active) attract(dt, position);
       pour(position, active);
     }
-    for (const canvas of [bottom, end]) {
-      const rect = canvas.getBoundingClientRect();
-      if (
-        dirty ||
-        ((changed || active) && rect.bottom > 0 && rect.top < innerHeight)
-      )
-        shore(canvas, canvas === end, rect.top);
-    }
-    if (changed || rendering)
-      rendering = gallery(
-        now,
-        active && !keyboard,
-        work.getBoundingClientRect(),
-      );
+    const c = context(stream);
+    // Invert the rendered ink and text together so a moving boundary can
+    // bisect any glyph without ever leaving white letters on white paper.
+    c.fillStyle = "#fff";
+    const arms = stations(now, active && !keyboard, mobile);
+    if (!reduced.matches) river(c, position, start, stop, arms, mobile, active);
+    reservoir(c, start, false, active);
+    reservoir(c, stop, true, active);
+    if (dirty) root.classList.add("flowing");
     dirty = false;
     lastY = scrollY;
     lastTop = position;
   }
+
   function palette() {
-    pigment = getComputedStyle(root).getPropertyValue("--ink").trim();
+    pigment = getComputedStyle(root).getPropertyValue("--fluid").trim();
     dirty = true;
   }
   palette();
@@ -567,7 +567,6 @@
     root.classList.toggle("paused", paused);
     pause.title = paused ? "Play animations" : "Pause animations";
     pause.setAttribute("aria-label", pause.title);
-    pause.textContent = paused ? "▶" : "Ⅱ";
     dirty = true;
   });
   gsap.ticker.add(tick);
